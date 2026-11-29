@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Tests\\EventSubscriber;
+namespace App\Tests\EventSubscriber;
 
-use App\\EventSubscriber\\ApiCorsSubscriber;
-use PHPUnit\\Framework\\TestCase;
-use Symfony\\Component\\HttpFoundation\\Request;
-use Symfony\\Component\\HttpKernel\\Event\\RequestEvent;
-use Symfony\\Component\\HttpKernel\\HttpKernelInterface;
-use Symfony\\Component\\HttpKernel\\KernelInterface;
+use App\EventSubscriber\ApiCorsSubscriber;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\HttpKernel\KernelInterface;
 
 final class ApiCorsSubscriberTest extends TestCase
 {
