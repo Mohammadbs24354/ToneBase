@@ -3,9 +3,13 @@ services:
         autowire: true
         autoconfigure: true
 
-    'App\':
+    'App\\':
         resource: '../src/'
         exclude:
             - '../src/DependencyInjection/'
             - '../src/Entity/'
             - '../src/Kernel.php'
+
+    App\\EventSubscriber\\ApiCorsSubscriber:
+        arguments:
+            $allowedOrigins: '%env(csv:CORS_ALLOWED_ORIGINS)%'
