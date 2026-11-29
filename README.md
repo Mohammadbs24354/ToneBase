@@ -1,88 +1,72 @@
 # ToneBase
 
-**ToneBase** is an API-first platform for organizing, storing, and delivering musical instrument sounds and audio sample libraries.
+**ToneBase** is an API-first catalog and audio delivery backend for Eastern, Western, acoustic and electronic instruments. It is designed to serve Maqam Tuner, future Android clients and music software through a versioned REST API.
 
-The project is designed to support Eastern, Western, acoustic, and electronic instruments. Applications such as Maqam Tuner, future Android clients, and music software will consume the library through a versioned REST API.
+## Stack
 
-## Project goals
+- PHP 8.3 / Symfony 7.4
+- PostgreSQL 16 / Doctrine ORM and migrations
+- Nginx + PHP-FPM
+- Docker Engine and Docker Compose
+- Versioned REST API at `/api/v1`
 
-- Build a structured catalog of instrument families and instruments.
-- Manage sound libraries, presets, and individual audio samples.
-- Store audio files separately from relational metadata.
-- Expose a stable, versioned REST API.
-- Provide an administration interface for catalog and asset management.
-- Track source, license, and attribution information for every audio asset.
+## Current API
 
-## Technology
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/health` | Liveness |
+| GET | `/api/v1/health/ready` | Database readiness |
+| GET | `/api/v1/families` | Active instrument families |
+| GET | `/api/v1/instruments` | Active instruments; optional `familyId` |
+| GET | `/api/v1/libraries` | Published public libraries |
+| GET | `/api/v1/presets` | Published presets in public libraries |
+| GET | `/api/v1/samples` | Published samples; optional `instrumentId`, `libraryId` |
+| GET | `/api/v1/samples/{id}/audio` | Stream a published audio asset |
 
-- **Backend:** PHP 8.3 / Symfony 7.4
-- **Database:** PostgreSQL 16
-- **Web server:** Nginx
-- **Runtime:** PHP-FPM
-- **Deployment:** Docker Engine and Docker Compose
-- **API:** REST, versioned under `/api/v1`
+All collections return `data` and `meta` pagination fields. Public sample responses include `audioUrl`, `format`, `midiNote`, `rootNote`, octave, velocity, sample-rate, duration and loop metadata.
+
+### Protected administration
+
+All `/api/v1/admin/*` routes, including reads, require `Authorization: Bearer <API_ADMIN_TOKEN>`. These include catalog creation, library/preset/source/license management, multipart uploads, sample registration and sample review/publication. Never place this token in a static frontend or GitHub Pages.
+
+Publishing is rights-aware: every sample has a source and license, and publication is blocked unless redistribution is permitted and required attribution text is present. Audio binaries live outside the public web root; only metadata is stored in PostgreSQL.
+
+## Database model
+
+The relational model contains seven core entities:
+
+- `instrument_families` → `instruments`
+- `instruments` + `sound_libraries` → `presets`
+- `audio_samples` link an instrument, library, license and source, with an optional matching preset
+
+See [database schema and relationships](docs/database-schema.md).
+
+## Maqam Tuner integration
+
+The static Maqam Tuner frontend has a read-only browser adapter for public catalog endpoints. The API must be deployed with HTTPS and the exact GitHub Pages origin in `CORS_ALLOWED_ORIGINS` before the frontend API URL is enabled. See [integration contract](docs/maqam-tuner-integration.md).
 
 ## Docker quick start
 
-Requirements: Docker Engine and the Docker Compose plugin.
-
 ```bash
 cp .env.docker.example .env
-```
-
-Edit `.env` and replace the placeholder values with strong secrets. Keep `DATABASE_URL` synchronized with the PostgreSQL credentials.
-
-Start the application:
-
-```bash
+# Replace every placeholder secret/password before starting.
 docker compose up -d --build
 ```
 
-The API will be available at:
+API health check: `http://localhost:8080/api/v1/health`.
 
-```text
-http://localhost:8080/api/v1/health
-```
-
-Useful commands:
+Apply database migrations when required:
 
 ```bash
-docker compose ps
-docker compose logs -f
-docker compose down
+docker compose --profile tools run --rm migrate
 ```
 
 See [Docker deployment documentation](docs/docker.md) for server deployment and operational notes.
 
-## Current API endpoint
+## CI
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | `/api/v1/health` | API health check |
+GitHub Actions validates Composer, PHP syntax, unit tests, the Symfony container, Doctrine migrations/schema, Docker Compose and both application images.
 
-## Planned domain
+## Language and licensing
 
-- Instrument families
-- Instruments
-- Sound libraries
-- Presets
-- Audio samples
-- Audio formats and technical metadata
-- Licenses, sources, and attributions
-- API clients and access permissions
-
-## Architecture
-
-PostgreSQL stores catalog data and metadata, not audio binaries. Audio assets will be stored in persistent object storage and delivered through controlled URLs. Docker Compose currently provides the application, Nginx, and PostgreSQL services; object storage will be added when the audio asset module is implemented.
-
-## Audio asset principles
-
-Every imported audio asset must record its source, license, attribution requirements, and redistribution permissions. An asset must not be published until its usage rights have been reviewed.
-
-## Language
-
-English is the official language for source code, identifiers, comments, API responses, documentation, and administration terminology.
-
-## License
-
-All rights reserved. Audio assets may have separate licenses and usage restrictions; those terms must be recorded per asset.
+English is the source-code and API language. The project is proprietary. Audio assets retain their individual source, attribution and license restrictions.
