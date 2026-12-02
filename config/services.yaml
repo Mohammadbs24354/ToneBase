@@ -9,3 +9,7 @@ services:
             - '../src/DependencyInjection/'
             - '../src/Entity/'
             - '../src/Kernel.php'
+
+    App\EventSubscriber\ApiCorsSubscriber:
+        arguments:
+            $allowedOrigins: '%env(csv:CORS_ALLOWED_ORIGINS)%'
